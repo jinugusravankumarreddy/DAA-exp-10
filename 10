@@ -1,0 +1,86 @@
+import random
+import time
+import tkinter as tk
+from tkinter import messagebox
+
+
+def quicksort(numbers, randomized=False):
+    """Sort a copy of numbers and return sorted list, comparisons, and time."""
+    values = numbers[:]
+    comparisons = 0
+
+    def partition(low, high):
+        nonlocal comparisons
+        if randomized:
+            random_index = random.randint(low, high)
+            values[random_index], values[high] = values[high], values[random_index]
+
+        pivot = values[high]
+        smaller_index = low - 1
+        for current_index in range(low, high):
+            comparisons += 1
+            if values[current_index] <= pivot:
+                smaller_index += 1
+                values[smaller_index], values[current_index] = values[current_index], values[smaller_index]
+        values[smaller_index + 1], values[high] = values[high], values[smaller_index + 1]
+        return smaller_index + 1
+
+    def sort(low, high):
+        if low < high:
+            pivot_index = partition(low, high)
+            sort(low, pivot_index - 1)
+            sort(pivot_index + 1, high)
+
+    start_time = time.perf_counter()
+    sort(0, len(values) - 1)
+    elapsed_time = (time.perf_counter() - start_time) * 1000
+    return values, comparisons, elapsed_time
+
+
+def compare_sorts():
+    try:
+        numbers = [int(value.strip()) for value in numbers_entry.get().split(",")]
+        if not numbers or len(numbers) > 500:
+            raise ValueError
+    except ValueError:
+        messagebox.showerror("Invalid input", "Enter 1 to 500 integers separated by commas.")
+        return
+
+    try:
+        deterministic_values, deterministic_count, deterministic_time = quicksort(numbers)
+        randomized_values, randomized_count, randomized_time = quicksort(numbers, randomized=True)
+    except RecursionError:
+        messagebox.showerror("Input too large", "Try fewer numbers or use a less ordered list.")
+        return
+
+    result_text.config(state="normal")
+    result_text.delete("1.0", tk.END)
+    result_text.insert(
+        tk.END,
+        f"Sorted result:\n{deterministic_values}\n\n"
+        f"{'Algorithm':<25}{'Comparisons':>15}{'Time (ms)':>15}\n"
+        f"{'-' * 55}\n"
+        f"{'Deterministic Quick Sort':<25}{deterministic_count:>15}{deterministic_time:>15.4f}\n"
+        f"{'Randomized Quick Sort':<25}{randomized_count:>15}{randomized_time:>15.4f}",
+    )
+    result_text.config(state="disabled")
+
+
+root = tk.Tk()
+root.title("Quick Sort Comparison")
+root.geometry("760x470")
+root.resizable(False, False)
+
+tk.Label(root, text="Deterministic vs Randomized Quick Sort", font=("Arial", 16, "bold")).pack(pady=(18, 12))
+tk.Label(root, text="Enter integers separated by commas (maximum 500):").pack()
+
+numbers_entry = tk.Entry(root, width=84)
+numbers_entry.pack(pady=6)
+numbers_entry.insert(0, "45, 12, 78, 3, 56, 23, 90, 34, 67, 8")
+
+tk.Button(root, text="Compare Sorts", command=compare_sorts, width=18).pack(pady=13)
+
+result_text = tk.Text(root, height=15, width=90, state="disabled", font=("Consolas", 10))
+result_text.pack(padx=15, pady=(0, 15))
+
+root.mainloop()
